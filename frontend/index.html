@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlphaMandi — Mandi Price &amp; Net Profit Dashboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-earth: #F7F4EC;
+      --surface: #FFFFFF;
+      --forest: #1B4332;
+      --leaf: #2D6A4F;
+      --sage: #D8F3DC;
+      --soil: #7F4F24;
+      --amber-earth: #B07D4F;
+      --border-warm: #E3DCCB;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-earth);
+      color: #1F2937;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    body.data-saver * {
+      transition: none !important;
+      animation: none !important;
+    }
+    body.data-saver .sparkline-cell {
+      display: none !important;
+    }
+    input[type="range"] {
+      accent-color: #2D6A4F;
+      height: 8px;
+      cursor: pointer;
+    }
+    .tab-active {
+      background-color: #1B4332;
+      color: #FFFFFF;
+    }
+    .crop-pill-active {
+      background-color: #1B4332;
+      color: #FFFFFF;
+      border-color: #1B4332;
+      box-shadow: 0 4px 12px rgba(27, 67, 50, 0.22);
+    }
+    .badge-up {
+      background-color: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+    }
+    .badge-down {
+      background-color: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #FCA5A5;
+    }
+    .badge-flat {
+      background-color: #F3F4F6;
+      color: #374151;
+      border: 1px solid #D1D5DB;
+    }
+    .table-row-hover:hover {
+      background-color: #F2F7F4;
+    }
+    @media (max-width: 767px) {
+      .desktop-table-wrap { display: none; }
+      .mobile-cards-wrap { display: grid; }
+    }
+    @media (min-width: 768px) {
+      .desktop-table-wrap { display: block; }
+      .mobile-cards-wrap { display: none; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#1B4332] text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#D8F3DC] text-[#1B4332] flex items-center justify-center text-xl font-extrabold shadow-sm" aria-hidden="true">🌾</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-extrabold tracking-tight">AlphaMandi</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#2D6A4F] text-[#D8F3DC] border border-[#52B788]/40">Team Alpha</span>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-[#D8F3DC]/90">Compare mandi prices &amp; net profit before you load</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Language Switcher -->
+        <div class="inline-flex rounded-lg bg-[#143326] p-0.5 border border-[#2D6A4F]" role="group" aria-label="Language selector">
+          <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-[#D8F3DC] text-[#1B4332]">EN</button>
+          <button type="button" data-lang="bn" class="lang-btn px-2.5 py-1 text-xs font-semibold rounded-md text-[#D8F3DC] hover:bg-[#2D6A4F]">বাংলা</button>
+          <button type="button" data-lang="hi" class="lang-btn px-2.5 py-1 text-xs font-semibold rounded-md text-[#D8F3DC] hover:bg-[#2D6A4F]">हिन्दी</button>
+        </div>
+
+        <!-- 2G Data-Saver Toggle -->
+        <button type="button" id="dataSaverBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#52B788]/50 bg-[#143326] text-[#D8F3DC] hover:bg-[#2D6A4F] flex items-center gap-1.5" aria-pressed="false">
+          <span aria-hidden="true">📶</span>
+          <span id="dataSaverLabel">2G Saver: OFF</span>
+        </button>
+
+        <!-- Voice Search -->
+        <button type="button" id="voiceSearchBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#7F4F24] hover:bg-[#9C6644] text-white flex items-center gap-1.5" title="Voice search crop or mandi">
+          <span aria-hidden="true">🎙️</span>
+          <span class="hidden sm:inline" id="voiceBtnLabel">Voice</span>
+        </button>
+
+        <!-- Demo Sign-In / User Pill -->
+        <button type="button" id="authBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#D8F3DC] text-[#1B4332] hover:bg-white flex items-center gap-1.5 shadow-sm">
+          <span aria-hidden="true">👤</span>
+          <span id="authBtnLabel">Demo Sign In</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Page Navigation -->
+    <nav class="bg-[#F0ECE1] border-b border-[#E3DCCB] text-[#1B4332]" aria-label="Main navigation">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+        <button type="button" data-page="dashboard" class="nav-tab tab-active px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap flex items-center gap-1.5">
+          <span>📊</span> <span data-i18n="navDashboard">Dashboard</span>
+        </button>
+        <button type="button" data-page="detail" class="nav-tab px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap hover:bg-[#E3DCCB]/60 flex items-center gap-1.5">
+          <span>📈</span> <span data-i18n="navDetail">Crop Detail</span>
+        </button>
+        <button type="button" data-page="compare" class="nav-tab px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap hover:bg-[#E3DCCB]/60 flex items-center gap-1.5">
+          <span>⚖️</span> <span data-i18n="navCompare">Compare</span>
+          <span id="navCompareCount" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-[#2D6A4F] text-white">0/3</span>
+        </button>
+        <button type="button" data-page="alerts" class="nav-tab px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap hover:bg-[#E3DCCB]/60 flex items-center gap-1.5">
+          <span>🔔</span> <span data-i18n="navAlerts">Saved Alerts</span>
+          <span id="navAlertCount" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-[#7F4F24] text-white">2</span>
+        </button>
+        <div class="ml-auto hidden lg:flex items-center gap-2 text-xs font-medium text-[#2D6A4F]">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-600"></span>
+          <span id="dataSourceBadge">Agmarknet 2.0 Grounded · West Bengal (Dec 2026)</span>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+    <section id="page-dashboard" class="space-y-6">
+      <!-- Step 1: Icon-led Crop Picker -->
+      <div class="bg-white rounded-2xl border border-[#E3DCCB] p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-[#1B4332]" data-i18n="pickCropTitle">1. Pick Your Crop</h1>
+            <p class="text-sm text-gray-600" data-i18n="pickCropSub">Select a crop to rank nearby mandis by estimated net profit</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <input id="searchInput" type="search" placeholder="Search mandi or district..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-[#D5CCB8] bg-[#FAF8F2] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+            <span class="absolute left-3 top-2.5 text-gray-400 text-sm" aria-hidden="true">🔍</span>
+          </div>
+        </div>
+        <div id="cropPicker" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+
+      <!-- Step 2: Sliders & District Selector -->
+      <div class="bg-white rounded-2xl border border-[#E3DCCB] p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-base sm:text-lg font-extrabold text-[#1B4332]" data-i18n="calcTitle">2. Adjust Quantity, Transport &amp; District</h2>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#D8F3DC] text-[#1B4332]" data-i18n="liveFormula">Net Profit = (Modal × Qty) − (Dist × Rate × Qty)</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- District -->
+          <div class="bg-[#FAF8F2] rounded-xl p-3.5 border border-[#E3DCCB]">
+            <label for="districtSelect" class="block text-xs font-bold uppercase tracking-wide text-[#7F4F24] mb-1.5" data-i18n="districtLabel">District Filter</label>
+            <select id="districtSelect" class="w-full rounded-lg border border-[#D5CCB8] bg-white px-3 py-2.5 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]">
+              <option value="all">All Districts (West Bengal)</option>
+            </select>
+          </div>
+
+          <!-- Quantity (Quintals) -->
+          <div class="bg-[#FAF8F2] rounded-xl p-3.5 border border-[#E3DCCB]">
+            <div class="flex items-center justify-between mb-1">
+              <label for="qtySlider" class="text-xs font-bold uppercase tracking-wide text-[#7F4F24]" data-i18n="qtyLabel">Quantity (Quintals)</label>
+              <span id="qtyReadout" class="text-base font-extrabold text-[#1B4332]">25 qtl</span>
+            </div>
+            <input id="qtySlider" type="range" min="1" max="150" step="1" value="25" class="w-full" />
+            <div class="flex justify-between text-[11px] text-gray-500 mt-1">
+              <span>1 qtl</span>
+              <span>75 qtl</span>
+              <span>150 qtl</span>
+            </div>
+          </div>
+
+          <!-- Transport Cost (₹/km/qtl) -->
+          <div class="bg-[#FAF8F2] rounded-xl p-3.5 border border-[#E3DCCB]">
+            <div class="flex items-center justify-between mb-1">
+              <label for="rateSlider" class="text-xs font-bold uppercase tracking-wide text-[#7F4F24]" data-i18n="rateLabel">Transport Rate</label>
+              <span id="rateReadout" class="text-base font-extrabold text-[#1B4332]">₹2.5 /km/qtl</span>
+            </div>
+            <input id="rateSlider" type="range" min="0.5" max="8.0" step="0.5" value="2.5" class="w-full" />
+            <div class="flex justify-between text-[11px] text-gray-500 mt-1">
+              <span>₹0.5</span>
+              <span>₹4.0</span>
+              <span>₹8.0</span>
+            </div>
+          </div>
+
+          <!-- Distance Adjustment (km) -->
+          <div class="bg-[#FAF8F2] rounded-xl p-3.5 border border-[#E3DCCB]">
+            <div class="flex items-center justify-between mb-1">
+              <label for="distSlider" class="text-xs font-bold uppercase tracking-wide text-[#7F4F24]" data-i18n="distAdjLabel">Distance Offset</label>
+              <span id="distReadout" class="text-base font-extrabold text-[#1B4332]">+0 km</span>
+            </div>
+            <input id="distSlider" type="range" min="-15" max="40" step="5" value="0" class="w-full" />
+            <div class="flex justify-between text-[11px] text-gray-500 mt-1">
+              <span>-15 km</span>
+              <span>0 km</span>
+              <span>+40 km</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Best-Mandi Hero Card -->
+      <div id="bestMandiHero" class="rounded-2xl bg-gradient-to-r from-[#1B4332] to-[#2D6A4F] text-white p-5 sm:p-6 shadow-md"></div>
+
+      <!-- Ranked Mandi Table (Desktop) & Cards (Mobile) -->
+      <div class="bg-white rounded-2xl border border-[#E3DCCB] shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-4 border-b border-[#E3DCCB] flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F2]">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#1B4332]" data-i18n="rankedTableTitle">3. Ranked Mandis by Net Profit</h2>
+            <p id="tableMetaText" class="text-xs text-gray-600">Click column headers to sort · Select up to 3 mandis to compare</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="rowCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#D8F3DC] text-[#1B4332]">0 mandis</span>
+            <button type="button" id="openDetailQuickBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1B4332] text-white hover:bg-[#2D6A4F]">
+              📈 <span data-i18n="view30dBtn">30-Day Trend</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Desktop Virtualised/Windowed Table -->
+        <div class="desktop-table-wrap overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#F0ECE1] text-[#1B4332] text-xs font-extrabold uppercase tracking-wider border-b border-[#E3DCCB]">
+                <th class="py-3 px-4 w-12">Cmp</th>
+                <th class="py-3 px-3 cursor-pointer hover:bg-[#E3DCCB]/60 select-none" data-sort="mandi">Mandi / District <span class="sort-ind" data-col="mandi"></span></th>
+                <th class="py-3 px-3 text-right cursor-pointer hover:bg-[#E3DCCB]/60 select-none" data-sort="min">Min (₹/qtl) <span class="sort-ind" data-col="min"></span></th>
+                <th class="py-3 px-3 text-right cursor-pointer hover:bg-[#E3DCCB]/60 select-none" data-sort="modal">Modal (₹/qtl) <span class="sort-ind" data-col="modal"></span></th>
+                <th class="py-3 px-3 text-right cursor-pointer hover:bg-[#E3DCCB]/60 select-none" data-sort="max">Max (₹/qtl) <span class="sort-ind" data-col="max"></span></th>
+                <th class="py-3 px-3 text-center">7d Trend</th>
+                <th class="py-3 px-3 sparkline-cell text-center">Sparkline</th>
+                <th class="py-3 px-3 text-right cursor-pointer hover:bg-[#E3DCCB]/60 select-none" data-sort="distance">Dist (km) <span class="sort-ind" data-col="distance"></span></th>
+                <th class="py-3 px-4 text-right cursor-pointer hover:bg-[#E3DCCB]/60 select-none" data-sort="netProfit">Net Profit <span class="sort-ind" data-col="netProfit">▼</span></th>
+                <th class="py-3 px-3 text-center">Alert</th>
+              </tr>
+            </thead>
+            <tbody id="mandiTableBody" class="divide-y divide-[#EFECE4] text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Cards (< 768px) -->
+        <div id="mandiMobileCards" class="mobile-cards-wrap grid-cols-1 gap-3 p-3 bg-[#FAF8F2]"></div>
+
+        <!-- Windowed Pagination Bar (2G Virtualisation) -->
+        <div id="windowBar" class="px-4 py-3 border-t border-[#E3DCCB] bg-[#FAF8F2] flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600">
+          <span id="windowInfo">Showing 1–5 of 5</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="prevPageBtn" class="px-3 py-1 rounded-lg border border-[#D5CCB8] bg-white font-semibold disabled:opacity-40">Prev</button>
+            <button type="button" id="nextPageBtn" class="px-3 py-1 rounded-lg border border-[#D5CCB8] bg-white font-semibold disabled:opacity-40">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: CROP DETAIL ==================== -->
+    <section id="page-detail" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-[#E3DCCB] p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 id="detailTitle" class="text-xl font-extrabold text-[#1B4332]">Crop 30-Day Price Trend</h2>
+            <p id="detailSubtitle" class="text-sm text-gray-600">Move or drag across the chart to scrub daily modal, min, and max rates</p>
+          </div>
+          <div id="detailMspPill" class="px-3 py-1.5 rounded-xl bg-[#D8F3DC] text-[#1B4332] text-sm font-bold"></div>
+        </div>
+
+        <!-- Lazy-Loaded Interactive SVG Chart with Hover Scrubbing -->
+        <div id="chartLazyWrapper" class="relative rounded-xl border border-[#E3DCCB] bg-[#FAF8F2] p-3 sm:p-4">
+          <div id="chartSkeleton" class="h-64 flex items-center justify-center text-sm font-semibold text-gray-500">
+            Loading 30-day trend chart...
+          </div>
+          <div id="chartContainer" class="hidden relative">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
+              <div id="scrubReadout" class="font-bold text-[#1B4332]">Hover or touch chart to inspect daily prices</div>
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-1 bg-[#1B4332] inline-block"></span> Modal ₹/qtl</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 border-t-2 border-dashed border-[#7F4F24] inline-block"></span> Benchmark/MSP</span>
+              </div>
+            </div>
+            <svg id="trendSvg" viewBox="0 0 760 260" class="w-full h-64 select-none touch-none" role="img" aria-label="30-day crop price trend chart"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="detailStatsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== PAGE 3: COMPARE (UP TO 3) ==================== -->
+    <section id="page-compare" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-[#E3DCCB] p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-[#1B4332]" data-i18n="compareTitle">Compare Up to 3 Mandis</h2>
+            <p class="text-sm text-gray-600" data-i18n="compareSub">Side-by-side net profit breakdown for your current quantity &amp; transport rate</p>
+          </div>
+          <button type="button" id="clearCompareBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#D5CCB8] hover:bg-gray-100 text-gray-700">Clear Selection</button>
+        </div>
+        <div id="compareContent"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 4: SAVED ALERTS ==================== -->
+    <section id="page-alerts" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Create Alert Form -->
+        <div class="bg-white rounded-2xl border border-[#E3DCCB] p-5 shadow-sm">
+          <h2 class="text-lg font-extrabold text-[#1B4332] mb-1">Create Price Alert</h2>
+          <p class="text-xs text-gray-600 mb-4">Get notified when a mandi modal rate crosses your target ₹/qtl</p>
+          <form id="alertForm" class="space-y-3">
+            <div>
+              <label for="alertCropSelect" class="block text-xs font-bold text-gray-700 mb-1">Crop</label>
+              <select id="alertCropSelect" class="w-full rounded-lg border border-[#D5CCB8] px-3 py-2 text-sm bg-[#FAF8F2]"></select>
+            </div>
+            <div>
+              <label for="alertMandiSelect" class="block text-xs font-bold text-gray-700 mb-1">Mandi</label>
+              <select id="alertMandiSelect" class="w-full rounded-lg border border-[#D5CCB8] px-3 py-2 text-sm bg-[#FAF8F2]"></select>
+            </div>
+            <div>
+              <label for="alertTargetInput" class="block text-xs font-bold text-gray-700 mb-1">Target Modal Price (₹/qtl)</label>
+              <input id="alertTargetInput" type="number" min="200" max="20000" step="10" value="2500" class="w-full rounded-lg border border-[#D5CCB8] px-3 py-2 text-sm bg-[#FAF8F2]" required />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#2D6A4F] text-white font-bold text-sm shadow-sm">
+              + Save Price Alert
+            </button>
+          </form>
+        </div>
+
+        <!-- Saved Alerts List -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-[#E3DCCB] p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-[#1B4332]">Your Saved Alerts</h2>
+              <p class="text-xs text-gray-600">Synced to your Demo Account (or Aiven PostgreSQL when backend is connected)</p>
+            </div>
+            <button type="button" id="checkTriggersBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#7F4F24] text-white hover:bg-[#9C6644]">
+              ⚡ Check Triggers Now
+            </button>
+          </div>
+          <div id="alertsList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Comparison Tray -->
+  <div id="compareTray" class="hidden fixed bottom-0 inset-x-0 z-40 bg-[#1B4332] text-white border-t border-[#52B788]/40 shadow-2xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#D8F3DC]">Compare Tray:</span>
+        <div id="trayChips" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="trayClearBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#143326] text-[#D8F3DC] hover:bg-[#2D6A4F]">Clear</button>
+        <button type="button" id="trayCompareBtn" class="px-4 py-1.5 rounded-lg text-xs font-extrabold bg-[#D8F3DC] text-[#1B4332] hover:bg-white">Compare Now →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Demo Sign-In Modal (College Management System Style) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-[#E3DCCB] shadow-2xl overflow-hidden">
+      <div class="bg-[#1B4332] text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="authModalTitle" class="text-lg font-extrabold">AlphaMandi Portal Sign In</h3>
+          <p class="text-xs text-[#D8F3DC]">Demo Authentication · Farmer &amp; Agri Trader</p>
+        </div>
+        <button type="button" id="closeAuthModal" class="text-white/80 hover:text-white text-xl font-bold px-2" aria-label="Close sign in dialog">×</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="bg-[#FAF8F2] border border-[#E3DCCB] rounded-xl p-3">
+          <p class="text-xs font-bold text-[#7F4F24] uppercase tracking-wide mb-2">1-Click Demo Credentials</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="demoFarmerBtn" class="p-2.5 rounded-lg border border-[#2D6A4F] bg-[#D8F3DC]/60 hover:bg-[#D8F3DC] text-left">
+              <div class="text-xs font-extrabold text-[#1B4332]">👨‍🌾 Small Farmer</div>
+              <div class="text-[11px] text-gray-700">Ramesh Mondal · Nadia</div>
+            </button>
+            <button type="button" id="demoTraderBtn" class="p-2.5 rounded-lg border border-[#7F4F24] bg-[#FEF3C7]/60 hover:bg-[#FEF3C7] text-left">
+              <div class="text-xs font-extrabold text-[#7F4F24]">🚛 Agri Trader</div>
+              <div class="text-[11px] text-gray-700">Anirban Sen · Hooghly</div>
+            </button>
+          </div>
+        </div>
+
+        <form id="loginForm" class="space-y-3">
+          <div>
+            <label for="loginEmail" class="block text-xs font-bold text-gray-700 mb-1">Email / Mobile ID</label>
+            <input id="loginEmail" type="text" placeholder="farmer@alphamandi.in" class="w-full rounded-lg border border-[#D5CCB8] px-3 py-2 text-sm" required />
+          </div>
+          <div>
+            <label for="loginPassword" class="block text-xs font-bold text-gray-700 mb-1">Password</label>
+            <input id="loginPassword" type="password" placeholder="••••••" class="w-full rounded-lg border border-[#D5CCB8] px-3 py-2 text-sm" required />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="loginRole" class="block text-xs font-bold text-gray-700 mb-1">Role</label>
+              <select id="loginRole" class="w-full rounded-lg border border-[#D5CCB8] px-2.5 py-2 text-sm bg-white">
+                <option value="farmer">Small Farmer</option>
+                <option value="trader">Agri Trader</option>
+              </select>
+            </div>
+            <div>
+              <label for="loginDistrict" class="block text-xs font-bold text-gray-700 mb-1">Home District</label>
+              <select id="loginDistrict" class="w-full rounded-lg border border-[#D5CCB8] px-2.5 py-2 text-sm bg-white">
+                <option value="Nadia">Nadia</option>
+                <option value="Hooghly">Hooghly</option>
+                <option value="Purba Bardhaman">Purba Bardhaman</option>
+                <option value="Murshidabad">Murshidabad</option>
+                <option value="Kolkata">Kolkata</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#2D6A4F] text-white font-bold text-sm">
+            Sign In to AlphaMandi
+          </button>
+        </form>
+
+        <div id="loggedInBox" class="hidden pt-2 border-t border-[#E3DCCB] flex items-center justify-between">
+          <span class="text-xs text-gray-600" id="loggedInInfo"></span>
+          <button type="button" id="logoutBtn" class="px-3 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Optional hosted backend URL (set when deployed on GitHub Pages + PythonAnywhere)
+    window.ALPHAMANDI_API_URL = window.ALPHAMANDI_API_URL || "";
+
+    const I18N = {
+      en: {
+        navDashboard: "Dashboard",
+        navDetail: "Crop Detail",
+        navCompare: "Compare",
+        navAlerts: "Saved Alerts",
+        pickCropTitle: "1. Pick Your Crop",
+        pickCropSub: "Select a crop to rank nearby mandis by estimated net profit",
+        calcTitle: "2. Adjust Quantity, Transport & District",
+        liveFormula: "Net Profit = (Modal × Qty) − (Dist × Rate × Qty)",
+        districtLabel: "District Filter",
+        qtyLabel: "Quantity (Quintals)",
+        rateLabel: "Transport Rate",
+        distAdjLabel: "Distance Offset",
+        rankedTableTitle: "3. Ranked Mandis by Net Profit",
+        view30dBtn: "30-Day Trend",
+        compareTitle: "Compare Up to 3 Mandis",
+        compareSub: "Side-by-side net profit breakdown for your current quantity & transport rate"
+      },
+      bn: {
+        navDashboard: "ড্যাশবোর্ড",
+        navDetail: "ফসলের বিবরণ",
+        navCompare: "তুলনা করুন",
+        navAlerts: "সংরক্ষিত অ্যালার্ট",
+        pickCropTitle: "১. আপনার ফসল বেছে নিন",
+        pickCropSub: "আনুমানিক নিট লাভ অনুযায়ী কাছাকাছি মান্ডি দেখুন",
+        calcTitle: "২. পরিমাণ, পরিবহন খরচ ও জেলা ঠিক করুন",
+        liveFormula: "নিট লাভ = (মডাল দর × পরিমাণ) − (দূরত্ব × ভাড়া × পরিমাণ)",
+        districtLabel: "জেলা বাছাই",
+        qtyLabel: "পরিমাণ (কুইন্টাল)",
+        rateLabel: "পরিবহন ভাড়া",
+        distAdjLabel: "দূরত্ব পরিবর্তন",
+        rankedTableTitle: "৩. নিট লাভ অনুযায়ী সেরা মান্ডি",
+        view30dBtn: "৩০ দিনের চার্ট",
+        compareTitle: "সর্বোচ্চ ৩টি মান্ডি তুলনা",
+        compareSub: "আপনার পরিমাণ ও পরিবহন খরচ অনুযায়ী নিট লাভের হিসাব"
+      },
+      hi: {
+        navDashboard: "डैशबोर्ड",
+        navDetail: "फसल विवरण",
+        navCompare: "तुलना करें",
+        navAlerts: "सहेजे गए अलर्ट",
+        pickCropTitle: "1. अपनी फसल चुनें",
+        pickCropSub: "अनुमानित शुद्ध लाभ के अनुसार नजदीकी मंडियां देखें",
+        calcTitle: "2. मात्रा, परिवहन और जिला चुनें",
+        liveFormula: "शुद्ध लाभ = (मॉडल भाव × मात्रा) − (दूरी × दर × मात्रा)",
+        districtLabel: "जिला फ़िल्टर",
+        qtyLabel: "मात्रा (क्विंटल)",
+        rateLabel: "परिवहन दर",
+        distAdjLabel: "दूरी समायोजन",
+        rankedTableTitle: "3. शुद्ध लाभ के अनुसार मंडी रैंकिंग",
+        view30dBtn: "30-दिन का ट्रेंड",
+        compareTitle: "अधिकतम 3 मंडियों की तुलना",
+        compareSub: "आपकी मात्रा और परिवहन दर के आधार पर शुद्ध लाभ"
+      }
+    };
+
+    const CROPS = [
+      { id: "paddy", icon: "🌾", en: "Paddy (Dhan)", bn: "ধান", hi: "धान", benchmarkLabel: "MSP 2026-27", benchmark: 2441 },
+      { id: "potato", icon: "🥔", en: "Potato (Aloo)", bn: "আলু", hi: "आलू", benchmarkLabel: "WB State Avg", benchmark: 999 },
+      { id: "onion", icon: "🧅", en: "Onion (Pyaz)", bn: "পেঁয়াজ", hi: "प्याज", benchmarkLabel: "WB State Avg", benchmark: 4967 },
+      { id: "mustard", icon: "🌼", en: "Mustard (Sorshe)", bn: "সরষে", hi: "सरसों", benchmarkLabel: "Rabi MSP", benchmark: 6613 },
+      { id: "tomato", icon: "🍅", en: "Tomato", bn: "টমেটো", hi: "टमाटर", benchmarkLabel: "India Avg", benchmark: 3120 },
+      { id: "wheat", icon: "🌿", en: "Wheat (Gehu)", bn: "গম", hi: "गेहूं", benchmarkLabel: "Rabi MSP", benchmark: 2610 }
+    ];
+
+    const MANDI_RECORDS = [
+      // Paddy
+      { id: "p1", cropId: "paddy", mandi: "Kandi APMC", district: "Murshidabad", variety: "IR-36", min: 2450, modal: 2500, max: 2550, changePct: 1.3, distanceKm: 68, history7: [2440, 2455, 2460, 2475, 2480, 2490, 2500] },
+      { id: "p2", cropId: "paddy", mandi: "Burdwan APMC", district: "Purba Bardhaman", variety: "Swarna", min: 2460, modal: 2490, max: 2530, changePct: 1.5, distanceKm: 52, history7: [2430, 2445, 2450, 2465, 2470, 2485, 2490] },
+      { id: "p3", cropId: "paddy", mandi: "Bethuadahari APMC", district: "Nadia", variety: "Common", min: 2430, modal: 2475, max: 2510, changePct: 1.1, distanceKm: 28, history7: [2430, 2440, 2445, 2450, 2460, 2470, 2475] },
+      { id: "p4", cropId: "paddy", mandi: "Chakdah APMC", district: "Nadia", variety: "Minikit", min: 2420, modal: 2465, max: 2500, changePct: 0.8, distanceKm: 18, history7: [2435, 2440, 2445, 2445, 2455, 2460, 2465] },
+      { id: "p5", cropId: "paddy", mandi: "Ghatal APMC", district: "Paschim Medinipur", variety: "Co. 72", min: 2445, modal: 2450, max: 2460, changePct: 0.6, distanceKm: 95, history7: [2420, 2430, 2435, 2440, 2440, 2445, 2450] },
+      // Potato
+      { id: "po1", cropId: "potato", mandi: "Chakdah APMC", district: "Nadia", variety: "Jyoti", min: 1080, modal: 1130, max: 1180, changePct: 2.4, distanceKm: 18, history7: [1060, 1080, 1090, 1100, 1110, 1120, 1130] },
+      { id: "po2", cropId: "potato", mandi: "Champadanga APMC", district: "Hooghly", variety: "Kufri Jyoti", min: 980, modal: 1040, max: 1090, changePct: 1.8, distanceKm: 44, history7: [990, 1000, 1010, 1020, 1025, 1035, 1040] },
+      { id: "po3", cropId: "potato", mandi: "Bethuadahari APMC", district: "Nadia", variety: "Desi", min: 940, modal: 980, max: 1020, changePct: -1.2, distanceKm: 28, history7: [1010, 1005, 995, 990, 985, 982, 980] },
+      { id: "po4", cropId: "potato", mandi: "Pandua APMC", district: "Hooghly", variety: "Jyoti", min: 900, modal: 930, max: 950, changePct: -0.8, distanceKm: 36, history7: [950, 945, 942, 938, 935, 932, 930] },
+      { id: "po5", cropId: "potato", mandi: "Jiaganj APMC", district: "Murshidabad", variety: "Pukhraj", min: 520, modal: 550, max: 580, changePct: -3.5, distanceKm: 82, history7: [590, 580, 575, 565, 560, 555, 550] },
+      // Onion
+      { id: "o1", cropId: "onion", mandi: "Habra APMC", district: "North 24 Parganas", variety: "Nasik", min: 5300, modal: 5500, max: 5700, changePct: 3.2, distanceKm: 34, history7: [5150, 5200, 5280, 5350, 5400, 5460, 5500] },
+      { id: "o2", cropId: "onion", mandi: "Bara Bazar Posta APMC", district: "Kolkata", variety: "Red", min: 4600, modal: 4800, max: 5100, changePct: 1.5, distanceKm: 56, history7: [4650, 4680, 4700, 4730, 4760, 4780, 4800] },
+      { id: "o3", cropId: "onion", mandi: "Bankura Sadar APMC", district: "Bankura", variety: "Nasik", min: 4500, modal: 4700, max: 5000, changePct: 0.9, distanceKm: 112, history7: [4600, 4620, 4640, 4650, 4670, 4685, 4700] },
+      { id: "o4", cropId: "onion", mandi: "Katwa APMC", district: "Purba Bardhaman", variety: "Local", min: 4500, modal: 4700, max: 4900, changePct: 0.4, distanceKm: 62, history7: [4650, 4660, 4670, 4680, 4685, 4690, 4700] },
+      { id: "o5", cropId: "onion", mandi: "Kalna APMC", district: "Purba Bardhaman", variety: "Red", min: 4300, modal: 4650, max: 4950, changePct: -0.6, distanceKm: 39, history7: [4720, 4700, 4690, 4680, 4670, 4660, 4650] },
+      // Mustard
+      { id: "m1", cropId: "mustard", mandi: "Rampurhat APMC", district: "Birbhum", variety: "Yellow", min: 8200, modal: 8550, max: 8900, changePct: 4.1, distanceKm: 118, history7: [8050, 8150, 8220, 8300, 8400, 8480, 8550] },
+      { id: "m2", cropId: "mustard", mandi: "Nadia APMC", district: "Nadia", variety: "Sarso", min: 8000, modal: 8400, max: 8600, changePct: 2.8, distanceKm: 22, history7: [8020, 8100, 8160, 8240, 8300, 8350, 8400] },
+      { id: "m3", cropId: "mustard", mandi: "Bethuadahari APMC", district: "Nadia", variety: "Black", min: 6450, modal: 6675, max: 6900, changePct: 1.0, distanceKm: 28, history7: [6520, 6550, 6580, 6600, 6620, 6650, 6675] },
+      { id: "m4", cropId: "mustard", mandi: "Guskara APMC", district: "Purba Bardhaman", variety: "Local", min: 6100, modal: 6200, max: 6400, changePct: -1.1, distanceKm: 74, history7: [6310, 6290, 6270, 6250, 6230, 6215, 6200] },
+      // Tomato
+      { id: "t1", cropId: "tomato", mandi: "Bara Bazar Posta APMC", district: "Kolkata", variety: "Hybrid", min: 3100, modal: 3400, max: 3650, changePct: 3.5, distanceKm: 56, history7: [3180, 3210, 3250, 3290, 3330, 3370, 3400] },
+      { id: "t2", cropId: "tomato", mandi: "Kalyani APMC", district: "Nadia", variety: "Desi", min: 3050, modal: 3280, max: 3500, changePct: 2.9, distanceKm: 12, history7: [3100, 3140, 3170, 3200, 3230, 3260, 3280] },
+      { id: "t3", cropId: "tomato", mandi: "Champadanga APMC", district: "Hooghly", variety: "Hybrid", min: 2800, modal: 3050, max: 3250, changePct: 0.5, distanceKm: 44, history7: [3010, 3020, 3025, 3030, 3040, 3045, 3050] },
+      { id: "t4", cropId: "tomato", mandi: "Burdwan APMC", district: "Purba Bardhaman", variety: "Local", min: 2700, modal: 2950, max: 3150, changePct: -1.4, distanceKm: 52, history7: [3030, 3015, 3000, 2985, 2970, 2960, 2950] },
+      // Wheat
+      { id: "w1", cropId: "wheat", mandi: "Burdwan APMC", district: "Purba Bardhaman", variety: "Sonalika", min: 2580, modal: 2640, max: 2710, changePct: 0.9, distanceKm: 52, history7: [2595, 2605, 2610, 2620, 2628, 2635, 2640] },
+      { id: "w2", cropId: "wheat", mandi: "Kandi APMC", district: "Murshidabad", variety: "HD-2967", min: 2550, modal: 2615, max: 2680, changePct: 0.4, distanceKm: 68, history7: [2590, 2595, 2600, 2605, 2608, 2612, 2615] },
+      { id: "w3", cropId: "wheat", mandi: "Bethuadahari APMC", district: "Nadia", variety: "Local", min: 2540, modal: 2600, max: 2650, changePct: 0.0, distanceKm: 28, history7: [2600, 2600, 2598, 2602, 2600, 2600, 2600] }
+    ];
+
+    const state = {
+      page: "dashboard",
+      lang: "en",
+      selectedCrop: "paddy",
+      selectedDistrict: "all",
+      searchQuery: "",
+      quantityQtl: 25,
+      transportRate: 2.5,
+      distanceOffset: 0,
+      sortBy: "netProfit",
+      sortDir: "desc",
+      pageIndex: 0,
+      pageSize: 5,
+      compareIds: ["p3", "p2"],
+      dataSaver: false,
+      user: null,
+      chartLoaded: false,
+      alerts: [
+        { id: "a1", cropId: "paddy", mandiId: "p3", targetPrice: 2470, active: true },
+        { id: "a2", cropId: "potato", mandiId: "po1", targetPrice: 1200, active: true }
+      ]
+    };
+
+    // Safe localStorage load
+    try {
+      const savedUser = localStorage.getItem("alphamandi_user");
+      if (savedUser) state.user = JSON.parse(savedUser);
+      const savedAlerts = localStorage.getItem("alphamandi_alerts");
+      if (savedAlerts) state.alerts = JSON.parse(savedAlerts);
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        if (state.user) localStorage.setItem("alphamandi_user", JSON.stringify(state.user));
+        else localStorage.removeItem("alphamandi_user");
+        localStorage.setItem("alphamandi_alerts", JSON.stringify(state.alerts));
+      } catch (e) {}
+    }
+
+    function fmtINR(n) {
+      return "₹" + Math.round(n).toLocaleString("en-IN");
+    }
+
+    function showToast(msg, tone = "info") {
+      const wrap = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const colors = tone === "success"
+        ? "bg-[#1B4332] text-white border-[#52B788]"
+        : tone === "warn"
+        ? "bg-[#7F4F24] text-white border-[#D97706]"
+        : "bg-white text-gray-900 border-[#E3DCCB]";
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-bold ${colors}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    function getCrop(cropId) {
+      return CROPS.find(c => c.id === cropId) || CROPS[0];
+    }
+
+    function getCropLabel(crop) {
+      if (state.lang === "bn") return crop.bn;
+      if (state.lang === "hi") return crop.hi;
+      return crop.en;
+    }
+
+    function computeRow(r) {
+      const effDist = Math.max(2, r.distanceKm + state.distanceOffset);
+      const gross = r.modal * state.quantityQtl;
+      const transportCost = Math.round(effDist * state.transportRate * state.quantityQtl);
+      const netProfit = gross - transportCost;
+      return { ...r, effDist, gross, transportCost, netProfit };
+    }
+
+    function getFilteredRows() {
+      const q = state.searchQuery.trim().toLowerCase();
+      let rows = MANDI_RECORDS.filter(r => r.cropId === state.selectedCrop);
+      if (state.selectedDistrict !== "all") {
+        rows = rows.filter(r => r.district === state.selectedDistrict);
+      }
+      if (q) {
+        rows = rows.filter(r =>
+          r.mandi.toLowerCase().includes(q) ||
+          r.district.toLowerCase().includes(q) ||
+          r.variety.toLowerCase().includes(q)
+        );
+      }
+      rows = rows.map(computeRow);
+      rows.sort((a, b) => {
+        const dir = state.sortDir === "asc" ? 1 : -1;
+        if (state.sortBy === "mandi") return a.mandi.localeCompare(b.mandi) * dir;
+        if (state.sortBy === "distance") return (a.effDist - b.effDist) * dir;
+        return ((a[state.sortBy] || 0) - (b[state.sortBy] || 0)) * dir;
+      });
+      return rows;
+    }
+
+    function sparklineSvg(arr, changePct) {
+      const min = Math.min(...arr);
+      const max = Math.max(...arr);
+      const span = max - min || 1;
+      const pts = arr.map((v, i) => {
+        const x = (i / (arr.length - 1)) * 72 + 4;
+        const y = 24 - ((v - min) / span) * 18;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const stroke = changePct > 0 ? "#166534" : changePct < 0 ? "#991B1B" : "#4B5563";
+      return `<svg width="80" height="28" viewBox="0 0 80 28" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+    }
+
+    function trendBadge(changePct) {
+      if (changePct > 0) {
+        return `<span class="badge-up inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold">▲ +${changePct}%</span>`;
+      }
+      if (changePct < 0) {
+        return `<span class="badge-down inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold">▼ ${changePct}%</span>`;
+      }
+      return `<span class="badge-flat inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold">— 0.0%</span>`;
+    }
+
+    function applyI18n() {
+      const dict = I18N[state.lang] || I18N.en;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        const active = btn.getAttribute("data-lang") === state.lang;
+        btn.className = active
+          ? "lang-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-[#D8F3DC] text-[#1B4332]"
+          : "lang-btn px-2.5 py-1 text-xs font-semibold rounded-md text-[#D8F3DC] hover:bg-[#2D6A4F]";
+      });
+    }
+
+    function renderCropPicker() {
+      const wrap = document.getElementById("cropPicker");
+      wrap.innerHTML = CROPS.map(c => {
+        const active = c.id === state.selectedCrop;
+        return `
+          <button type="button" data-crop="${c.id}" class="crop-pill flex items-center gap-2.5 p-3 rounded-xl border text-left transition ${active ? "crop-pill-active" : "bg-[#FAF8F2] border-[#E3DCCB] hover:border-[#2D6A4F] text-[#1F2937]"}">
+            <span class="text-2xl" aria-hidden="true">${c.icon}</span>
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold truncate">${getCropLabel(c)}</div>
+              <div class="text-[11px] ${active ? "text-[#D8F3DC]" : "text-gray-500"}">${c.benchmarkLabel}: ${fmtINR(c.benchmark)}</div>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function populateDistricts() {
+      const select = document.getElementById("districtSelect");
+      const cropRows = MANDI_RECORDS.filter(r => r.cropId === state.selectedCrop);
+      const districts = [...new Set(cropRows.map(r => r.district))].sort();
+      const prev = state.selectedDistrict;
+      select.innerHTML = `<option value="all">All Districts (${districts.length})</option>` +
+        districts.map(d => `<option value="${d}">${d}</option>`).join("");
+      if (districts.includes(prev)) select.value = prev;
+      else {
+        select.value = "all";
+        state.selectedDistrict = "all";
+      }
+    }
+
+    function renderBestHero(rows) {
+      const hero = document.getElementById("bestMandiHero");
+      if (!rows.length) {
+        hero.innerHTML = `<div class="text-sm font-semibold">No mandis match the current district/search filter. Try clearing the filter.</div>`;
+        return;
+      }
+      const best = [...rows].sort((a, b) => b.netProfit - a.netProfit)[0];
+      const crop = getCrop(state.selectedCrop);
+      const inCompare = state.compareIds.includes(best.id);
+      hero.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#D8F3DC] text-[#1B4332] text-xs font-extrabold">
+              <span>🏆 Best Net Profit Mandi</span>
+              <span>·</span>
+              <span>${crop.icon} ${getCropLabel(crop)}</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${best.mandi} <span class="text-base font-medium text-[#D8F3DC]">(${best.district})</span></h2>
+            <p class="text-xs sm:text-sm text-[#D8F3DC]">
+              Modal ${fmtINR(best.modal)}/qtl · ${best.effDist} km away · Gross ${fmtINR(best.gross)} − Transport ${fmtINR(best.transportCost)}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="bg-[#143326] border border-[#52B788]/40 rounded-xl px-4 py-3 text-right">
+              <div class="text-[11px] uppercase tracking-wider text-[#D8F3DC] font-bold">Estimated Net Profit</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-white">${fmtINR(best.netProfit)}</div>
+            </div>
+            <button type="button" data-toggle-compare="${best.id}" class="px-4 py-2.5 rounded-xl text-xs font-extrabold ${inCompare ? "bg-white text-[#1B4332]" : "bg-[#7F4F24] hover:bg-[#9C6644] text-white"}">
+              ${inCompare ? "✓ In Compare" : "+ Add to Compare"}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMandiTable() {
+      const rows = getFilteredRows();
+      renderBestHero(rows);
+      document.getElementById("rowCountBadge").textContent = `${rows.length} mandis`;
+
+      const start = state.pageIndex * state.pageSize;
+      const paged = rows.slice(start, start + state.pageSize);
+      const tbody = document.getElementById("mandiTableBody");
+      const mobile = document.getElementById("mandiMobileCards");
+
+      if (!paged.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-gray-500 font-medium">No mandis match your filter.</td></tr>`;
+        mobile.innerHTML = `<div class="p-6 text-center text-gray-500 text-sm">No mandis match your filter.</div>`;
+      } else {
+        tbody.innerHTML = paged.map(r => {
+          const checked = state.compareIds.includes(r.id);
+          return `
+            <tr class="table-row-hover">
+              <td class="py-3 px-4">
+                <input type="checkbox" data-toggle-compare="${r.id}" ${checked ? "checked" : ""} class="w-4 h-4 accent-[#1B4332] cursor-pointer" aria-label="Compare ${r.mandi}" />
+              </td>
+              <td class="py-3 px-3">
+                <div class="font-bold text-[#1B4332]">${r.mandi}</div>
+                <div class="text-xs text-gray-500">${r.district} · ${r.variety}</div>
+              </td>
+              <td class="py-3 px-3 text-right font-medium text-gray-700">${fmtINR(r.min)}</td>
+              <td class="py-3 px-3 text-right font-extrabold text-[#1B4332]">${fmtINR(r.modal)}</td>
+              <td class="py-3 px-3 text-right font-medium text-gray-700">${fmtINR(r.max)}</td>
+              <td class="py-3 px-3 text-center">${trendBadge(r.changePct)}</td>
+              <td class="py-3 px-3 sparkline-cell text-center">${sparklineSvg(r.history7, r.changePct)}</td>
+              <td class="py-3 px-3 text-right text-gray-700">${r.effDist} km</td>
+              <td class="py-3 px-4 text-right">
+                <div class="font-extrabold text-[#1B4332] text-base">${fmtINR(r.netProfit)}</div>
+                <div class="text-[11px] text-gray-500">-${fmtINR(r.transportCost)} trans.</div>
+              </td>
+              <td class="py-3 px-3 text-center">
+                <button type="button" data-quick-alert="${r.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[#E3DCCB] hover:bg-[#D8F3DC] text-[#1B4332]" title="Set price alert">🔔</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        mobile.innerHTML = paged.map(r => {
+          const checked = state.compareIds.includes(r.id);
+          return `
+            <div class="bg-white rounded-xl border border-[#E3DCCB] p-3.5 shadow-sm space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-[#1B4332] text-base">${r.mandi}</div>
+                  <div class="text-xs text-gray-500">${r.district} · ${r.effDist} km</div>
+                </div>
+                ${trendBadge(r.changePct)}
+              </div>
+              <div class="grid grid-cols-3 gap-2 bg-[#FAF8F2] rounded-lg p-2 text-center">
+                <div><div class="text-[10px] text-gray-500 uppercase">Min</div><div class="text-xs font-bold">${fmtINR(r.min)}</div></div>
+                <div><div class="text-[10px] text-gray-500 uppercase">Modal</div><div class="text-sm font-extrabold text-[#1B4332]">${fmtINR(r.modal)}</div></div>
+                <div><div class="text-[10px] text-gray-500 uppercase">Max</div><div class="text-xs font-bold">${fmtINR(r.max)}</div></div>
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <div>
+                  <div class="text-[11px] text-gray-500">Est. Net Profit (${state.quantityQtl} qtl)</div>
+                  <div class="text-lg font-extrabold text-[#1B4332]">${fmtINR(r.netProfit)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-quick-alert="${r.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#E3DCCB]">🔔</button>
+                  <button type="button" data-toggle-compare="${r.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold ${checked ? "bg-[#1B4332] text-white" : "bg-[#D8F3DC] text-[#1B4332]"}">${checked ? "✓ Compared" : "+ Compare"}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const end = Math.min(start + state.pageSize, rows.length);
+      document.getElementById("windowInfo").textContent = rows.length ? `Showing ${start + 1}–${end} of ${rows.length}` : "0 results";
+      document.getElementById("prevPageBtn").disabled = state.pageIndex === 0;
+      document.getElementById("nextPageBtn").disabled = end >= rows.length;
+      renderCompareTray();
+    }
+
+    function renderCompareTray() {
+      const tray = document.getElementById("compareTray");
+      const chips = document.getElementById("trayChips");
+      document.getElementById("navCompareCount").textContent = `${state.compareIds.length}/3`;
+
+      if (!state.compareIds.length) {
+        tray.classList.add("hidden");
+        return;
+      }
+      tray.classList.remove("hidden");
+      chips.innerHTML = state.compareIds.map(id => {
+        const rec = MANDI_RECORDS.find(m => m.id === id);
+        if (!rec) return "";
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2D6A4F] text-white text-xs font-bold">
+            ${rec.mandi}
+            <button type="button" data-toggle-compare="${id}" class="hover:text-[#D8F3DC] font-extrabold" aria-label="Remove ${rec.mandi}">×</button>
+          </span>
+        `;
+      }).join("");
+    }
+
+    function toggleCompare(id) {
+      const idx = state.compareIds.indexOf(id);
+      if (idx >= 0) {
+        state.compareIds.splice(idx, 1);
+      } else {
+        if (state.compareIds.length >= 3) {
+          showToast("You can compare up to 3 mandis at once.", "warn");
+          return;
+        }
+        state.compareIds.push(id);
+      }
+      renderMandiTable();
+      if (state.page === "compare") renderComparePage();
+    }
+
+    // Generate deterministic 30-day series around current modal price
+    function get30DaySeries(cropId) {
+      const cropRows = MANDI_RECORDS.filter(r => r.cropId === cropId);
+      const avgModal = Math.round(cropRows.reduce((s, r) => s + r.modal, 0) / cropRows.length);
+      const pts = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(2026, 11, 1);
+        d.setDate(d.getDate() - i);
+        const wave = Math.sin(i * 0.42) * 0.035 + Math.cos(i * 0.21) * 0.02;
+        const modal = Math.round(avgModal * (1 - wave - i * 0.0008));
+        pts.push({
+          dateLabel: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+          modal,
+          min: Math.round(modal * 0.94),
+          max: Math.round(modal * 1.05)
+        });
+      }
+      return pts;
+    }
+
+    function renderCropDetailPage() {
+      const crop = getCrop(state.selectedCrop);
+      document.getElementById("detailTitle").textContent = `${crop.icon} ${getCropLabel(crop)} — 30-Day Price Trend`;
+      document.getElementById("detailMspPill").textContent = `${crop.benchmarkLabel}: ${fmtINR(crop.benchmark)}/qtl`;
+
+      const cropRows = MANDI_RECORDS.filter(r => r.cropId === state.selectedCrop).map(computeRow);
+      const topMandi = [...cropRows].sort((a, b) => b.modal - a.modal)[0];
+      const lowMandi = [...cropRows].sort((a, b) => a.modal - b.modal)[0];
+      const avgModal = Math.round(cropRows.reduce((s, r) => s + r.modal, 0) / cropRows.length);
+
+      document.getElementById("detailStatsGrid").innerHTML = `
+        <div class="bg-white rounded-2xl border border-[#E3DCCB] p-4 shadow-sm">
+          <div class="text-xs font-bold uppercase text-[#7F4F24]">Highest Modal Mandi</div>
+          <div class="text-xl font-extrabold text-[#1B4332] mt-1">${fmtINR(topMandi.modal)}/qtl</div>
+          <div class="text-xs text-gray-600">${topMandi.mandi} (${topMandi.district})</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#E3DCCB] p-4 shadow-sm">
+          <div class="text-xs font-bold uppercase text-[#7F4F24]">Lowest Modal Mandi</div>
+          <div class="text-xl font-extrabold text-[#1B4332] mt-1">${fmtINR(lowMandi.modal)}/qtl</div>
+          <div class="text-xs text-gray-600">${lowMandi.mandi} (${lowMandi.district})</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#E3DCCB] p-4 shadow-sm">
+          <div class="text-xs font-bold uppercase text-[#7F4F24]">Market Spread</div>
+          <div class="text-xl font-extrabold text-[#1B4332] mt-1">${fmtINR(topMandi.modal - lowMandi.modal)}/qtl</div>
+          <div class="text-xs text-gray-600">Avg across ${cropRows.length} mandis: ${fmtINR(avgModal)}</div>
+        </div>
+      `;
+
+      // Lazy load chart
+      setTimeout(() => {
+        document.getElementById("chartSkeleton").classList.add("hidden");
+        document.getElementById("chartContainer").classList.remove("hidden");
+        drawTrendChart(crop);
+      }, state.dataSaver ? 20 : 120);
+    }
+
+    function drawTrendChart(crop) {
+      const svg = document.getElementById("trendSvg");
+      const data = get30DaySeries(crop.id);
+      const W = 760, H = 260, padL = 56, padR = 20, padT = 20, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const allVals = data.flatMap(d => [d.min, d.max, crop.benchmark]);
+      const minV = Math.floor(Math.min(...allVals) * 0.96);
+      const maxV = Math.ceil(Math.max(...allVals) * 1.03);
+      const span = maxV - minV || 1;
+
+      const xOf = i => padL + (i / (data.length - 1)) * plotW;
+      const yOf = v => padT + plotH - ((v - minV) / span) * plotH;
+
+      const linePts = data.map((d, i) => `${xOf(i).toFixed(1)},${yOf(d.modal).toFixed(1)}`).join(" ");
+      const areaPts = `${padL},${padT + plotH} ${linePts} ${padL + plotW},${padT + plotH}`;
+      const mspY = yOf(crop.benchmark).toFixed(1);
+
+      let grid = "";
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round(minV + (span * g) / 4);
+        const y = yOf(val).toFixed(1);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E3DCCB" stroke-width="1"/>`;
+        grid += `<text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="11" fill="#6B7280">₹${val}</text>`;
+      }
+
+      const xLabels = [0, 7, 14, 21, 29].map(i =>
+        `<text x="${xOf(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#6B7280">${data[i].dateLabel}</text>`
+      ).join("");
+
+      svg.innerHTML = `
+        ${grid}
+        ${xLabels}
+        <polygon points="${areaPts}" fill="#D8F3DC" opacity="0.55" />
+        <line x1="${padL}" y1="${mspY}" x2="${W - padR}" y2="${mspY}" stroke="#7F4F24" stroke-width="2" stroke-dasharray="6,4" />
+        <polyline fill="none" stroke="#1B4332" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${linePts}" />
+        <line id="scrubLine" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#2D6A4F" stroke-width="1.5" stroke-dasharray="3,3" visibility="hidden" />
+        <circle id="scrubDot" cx="0" cy="0" r="5.5" fill="#1B4332" stroke="#FFFFFF" stroke-width="2" visibility="hidden" />
+      `;
+
+      const scrubLine = svg.querySelector("#scrubLine");
+      const scrubDot = svg.querySelector("#scrubDot");
+      const readout = document.getElementById("scrubReadout");
+
+      function handleScrub(clientX) {
+        const rect = svg.getBoundingClientRect();
+        const relX = ((clientX - rect.left) / rect.width) * W;
+        const clamped = Math.max(padL, Math.min(W - padR, relX));
+        const idx = Math.round(((clamped - padL) / plotW) * (data.length - 1));
+        const pt = data[idx];
+        const cx = xOf(idx).toFixed(1);
+        const cy = yOf(pt.modal).toFixed(1);
+        scrubLine.setAttribute("x1", cx);
+        scrubLine.setAttribute("x2", cx);
+        scrubLine.setAttribute("visibility", "visible");
+        scrubDot.setAttribute("cx", cx);
+        scrubDot.setAttribute("cy", cy);
+        scrubDot.setAttribute("visibility", "visible");
+        readout.textContent = `${pt.dateLabel}: Modal ${fmtINR(pt.modal)}/qtl (Min ${fmtINR(pt.min)} · Max ${fmtINR(pt.max)})`;
+      }
+
+      svg.onmousemove = e => handleScrub(e.clientX);
+      svg.ontouchmove = e => {
+        if (e.touches && e.touches[0]) handleScrub(e.touches[0].clientX);
+      };
+    }
+
+    function renderComparePage() {
+      const container = document.getElementById("compareContent");
+      const items = state.compareIds
+        .map(id => MANDI_RECORDS.find(r => r.id === id))
+        .filter(Boolean)
+        .map(computeRow);
+
+      if (!items.length) {
+        container.innerHTML = `
+          <div class="text-center py-10 space-y-3">
+            <div class="text-4xl">⚖️</div>
+            <p class="text-gray-600 font-medium">No mandis selected for comparison yet.</p>
+            <button type="button" id="goDashFromCmp" class="px-4 py-2 rounded-xl bg-[#1B4332] text-white text-sm font-bold">Pick Mandis from Dashboard</button>
+          </div>
+        `;
+        const btn = document.getElementById("goDashFromCmp");
+        if (btn) btn.onclick = () => switchPage("dashboard");
+        return;
+      }
+
+      const sorted = [...items].sort((a, b) => b.netProfit - a.netProfit);
+      const winner = sorted[0];
+      const runnerUp = sorted[1];
+      const advantage = runnerUp ? winner.netProfit - runnerUp.netProfit : 0;
+
+      const decisionBanner = `
+        <div class="mb-5 rounded-xl bg-[#D8F3DC] border border-[#52B788] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold uppercase text-[#1B4332]">Recommended Decision</div>
+            <div class="text-lg font-extrabold text-[#1B4332]">Sell at ${winner.mandi} (${winner.district})</div>
+            <div class="text-xs text-[#1B4332]/90">
+              ${runnerUp ? `Earns ${fmtINR(advantage)} more net profit than ${runnerUp.mandi} for ${state.quantityQtl} quintals.` : `Estimated net profit: ${fmtINR(winner.netProfit)} for ${state.quantityQtl} quintals.`}
+            </div>
+          </div>
+          <div class="text-2xl font-extrabold text-[#1B4332]">${fmtINR(winner.netProfit)}</div>
+        </div>
+      `;
+
+      const cards = items.map(item => {
+        const isWin = item.id === winner.id;
+        return `
+          <div class="rounded-2xl border ${isWin ? "border-[#1B4332] ring-2 ring-[#2D6A4F]/25 bg-[#F2F7F4]" : "border-[#E3DCCB] bg-[#FAF8F2]"} p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                ${isWin ? `<span class="inline-block px-2 py-0.5 rounded-full bg-[#1B4332] text-white text-[10px] font-extrabold uppercase mb-1">Best Choice</span>` : ""}
+                <h3 class="text-lg font-extrabold text-[#1B4332]">${item.mandi}</h3>
+                <p class="text-xs text-gray-600">${item.district} · ${getCropLabel(getCrop(item.cropId))}</p>
+              </div>
+              <button type="button" data-toggle-compare="${item.id}" class="text-xs font-bold text-red-700 hover:underline">Remove</button>
+            </div>
+            <dl class="space-y-1.5 text-sm border-t border-[#E3DCCB] pt-3">
+              <div class="flex justify-between"><dt class="text-gray-600">Modal Rate</dt><dd class="font-bold">${fmtINR(item.modal)}/qtl</dd></div>
+              <div class="flex justify-between"><dt class="text-gray-600">Min – Max</dt><dd class="font-medium">${fmtINR(item.min)} – ${fmtINR(item.max)}</dd></div>
+              <div class="flex justify-between"><dt class="text-gray-600">Distance</dt><dd class="font-medium">${item.effDist} km</dd></div>
+              <div class="flex justify-between"><dt class="text-gray-600">Gross Revenue</dt><dd class="font-bold">${fmtINR(item.gross)}</dd></div>
+              <div class="flex justify-between"><dt class="text-gray-600">Transport Cost</dt><dd class="font-bold text-red-700">-${fmtINR(item.transportCost)}</dd></div>
+              <div class="flex justify-between border-t border-[#E3DCCB] pt-2 text-base"><dt class="font-extrabold text-[#1B4332]">Net Profit</dt><dd class="font-extrabold text-[#1B4332]">${fmtINR(item.netProfit)}</dd></div>
+            </dl>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = decisionBanner + `<div class="grid grid-cols-1 md:grid-cols-3 gap-4">${cards}</div>`;
+    }
+
+    function populateAlertSelectors() {
+      const cropSel = document.getElementById("alertCropSelect");
+      const mandiSel = document.getElementById("alertMandiSelect");
+      cropSel.innerHTML = CROPS.map(c => `<option value="${c.id}">${c.icon} ${getCropLabel(c)}</option>`).join("");
+      const updateMandis = () => {
+        const list = MANDI_RECORDS.filter(r => r.cropId === cropSel.value);
+        mandiSel.innerHTML = list.map(m => `<option value="${m.id}">${m.mandi} (${m.district}) — ${fmtINR(m.modal)}/qtl</option>`).join("");
+      };
+      cropSel.onchange = updateMandis;
+      updateMandis();
+    }
+
+    function renderAlertsPage() {
+      document.getElementById("navAlertCount").textContent = state.alerts.filter(a => a.active).length;
+      const list = document.getElementById("alertsList");
+      if (!state.alerts.length) {
+        list.innerHTML = `<div class="p-6 text-center text-gray-500 text-sm border border-dashed border-[#D5CCB8] rounded-xl">No saved alerts yet. Create one on the left!</div>`;
+        return;
+      }
+      list.innerHTML = state.alerts.map(a => {
+        const rec = MANDI_RECORDS.find(r => r.id === a.mandiId);
+        const crop = getCrop(a.cropId);
+        const currentModal = rec ? rec.modal : 0;
+        const hit = currentModal >= a.targetPrice;
+        return `
+          <div class="p-3.5 rounded-xl border ${hit ? "border-emerald-400 bg-emerald-50/70" : "border-[#E3DCCB] bg-[#FAF8F2]"} flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-[#1B4332] text-sm">${crop.icon} ${getCropLabel(crop)} · ${rec ? rec.mandi : a.mandiId}</span>
+                ${hit ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">TARGET HIT</span>` : ""}
+              </div>
+              <div class="text-xs text-gray-600 mt-0.5">
+                Target: <strong>${fmtINR(a.targetPrice)}/qtl</strong> · Current Modal: <strong>${fmtINR(currentModal)}/qtl</strong>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-toggle-alert="${a.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold ${a.active ? "bg-[#D8F3DC] text-[#1B4332]" : "bg-gray-200 text-gray-700"}">
+                ${a.active ? "Active" : "Paused"}
+              </button>
+              <button type="button" data-del-alert="${a.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchPage(pageName) {
+      state.page = pageName;
+      ["dashboard", "detail", "compare", "alerts"].forEach(p => {
+        document.getElementById(`page-${p}`).classList.toggle("hidden", p !== pageName);
+      });
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        const active = tab.getAttribute("data-page") === pageName;
+        tab.classList.toggle("tab-active", active);
+        tab.classList.toggle("hover:bg-[#E3DCCB]/60", !active);
+      });
+      if (pageName === "detail") renderCropDetailPage();
+      if (pageName === "compare") renderComparePage();
+      if (pageName === "alerts") renderAlertsPage();
+    }
+
+    function updateAuthUI() {
+      const btnLabel = document.getElementById("authBtnLabel");
+      const loggedBox = document.getElementById("loggedInBox");
+      const loggedInfo = document.getElementById("loggedInInfo");
+      if (state.user) {
+        btnLabel.textContent = `${state.user.name} (${state.user.role === "farmer" ? "Farmer" : "Trader"})`;
+        loggedBox.classList.remove("hidden");
+        loggedInfo.textContent = `Signed in as ${state.user.name} · ${state.user.district}`;
+      } else {
+        btnLabel.textContent = "Demo Sign In";
+        loggedBox.classList.add("hidden");
+      }
+    }
+
+    // Event Wiring
+    document.addEventListener("click", e => {
+      const cropBtn = e.target.closest("[data-crop]");
+      if (cropBtn) {
+        state.selectedCrop = cropBtn.getAttribute("data-crop");
+        state.pageIndex = 0;
+        renderCropPicker();
+        populateDistricts();
+        renderMandiTable();
+        if (state.page === "detail") renderCropDetailPage();
+        return;
+      }
+
+      const navBtn = e.target.closest("[data-page]");
+      if (navBtn) {
+        switchPage(navBtn.getAttribute("data-page"));
+        return;
+      }
+
+      const langBtn = e.target.closest("[data-lang]");
+      if (langBtn) {
+        state.lang = langBtn.getAttribute("data-lang");
+        applyI18n();
+        renderCropPicker();
+        renderMandiTable();
+        populateAlertSelectors();
+        if (state.page === "detail") renderCropDetailPage();
+        return;
+      }
+
+      const cmpBtn = e.target.closest("[data-toggle-compare]");
+      if (cmpBtn) {
+        toggleCompare(cmpBtn.getAttribute("data-toggle-compare"));
+        return;
+      }
+
+      const quickAlert = e.target.closest("[data-quick-alert]");
+      if (quickAlert) {
+        const id = quickAlert.getAttribute("data-quick-alert");
+        const rec = MANDI_RECORDS.find(r => r.id === id);
+        if (rec) {
+          state.alerts.unshift({
+            id: "a_" + Date.now(),
+            cropId: rec.cropId,
+            mandiId: rec.id,
+            targetPrice: rec.modal + 50,
+            active: true
+          });
+          saveState();
+          renderAlertsPage();
+          showToast(`Alert saved for ${rec.mandi} at ${fmtINR(rec.modal + 50)}/qtl`, "success");
+        }
+        return;
+      }
+
+      const togAlert = e.target.closest("[data-toggle-alert]");
+      if (togAlert) {
+        const a = state.alerts.find(x => x.id === togAlert.getAttribute("data-toggle-alert"));
+        if (a) { a.active = !a.active; saveState(); renderAlertsPage(); }
+        return;
+      }
+
+      const delAlert = e.target.closest("[data-del-alert]");
+      if (delAlert) {
+        state.alerts = state.alerts.filter(x => x.id !== delAlert.getAttribute("data-del-alert"));
+        saveState();
+        renderAlertsPage();
+        return;
+      }
+
+      const sortTh = e.target.closest("[data-sort]");
+      if (sortTh) {
+        const col = sortTh.getAttribute("data-sort");
+        if (state.sortBy === col) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        else { state.sortBy = col; state.sortDir = "desc"; }
+        document.querySelectorAll(".sort-ind").forEach(s => {
+          s.textContent = s.getAttribute("data-col") === state.sortBy ? (state.sortDir === "asc" ? "▲" : "▼") : "";
+        });
+        renderMandiTable();
+      }
+    });
+
+    document.getElementById("districtSelect").onchange = e => {
+      state.selectedDistrict = e.target.value;
+      state.pageIndex = 0;
+      renderMandiTable();
+    };
+    document.getElementById("searchInput").oninput = e => {
+      state.searchQuery = e.target.value;
+      state.pageIndex = 0;
+      renderMandiTable();
+    };
+    document.getElementById("qtySlider").oninput = e => {
+      state.quantityQtl = Number(e.target.value);
+      document.getElementById("qtyReadout").textContent = `${state.quantityQtl} qtl`;
+      renderMandiTable();
+      if (state.page === "compare") renderComparePage();
+    };
+    document.getElementById("rateSlider").oninput = e => {
+      state.transportRate = Number(e.target.value);
+      document.getElementById("rateReadout").textContent = `₹${state.transportRate.toFixed(1)} /km/qtl`;
+      renderMandiTable();
+      if (state.page === "compare") renderComparePage();
+    };
+    document.getElementById("distSlider").oninput = e => {
+      state.distanceOffset = Number(e.target.value);
+      const sign = state.distanceOffset >= 0 ? "+" : "";
+      document.getElementById("distReadout").textContent = `${sign}${state.distanceOffset} km`;
+      renderMandiTable();
+      if (state.page === "compare") renderComparePage();
+    };
+
+    document.getElementById("prevPageBtn").onclick = () => {
+      if (state.pageIndex > 0) { state.pageIndex--; renderMandiTable(); }
+    };
+    document.getElementById("nextPageBtn").onclick = () => {
+      state.pageIndex++; renderMandiTable();
+    };
+    document.getElementById("openDetailQuickBtn").onclick = () => switchPage("detail");
+    document.getElementById("trayCompareBtn").onclick = () => switchPage("compare");
+    document.getElementById("trayClearBtn").onclick = () => { state.compareIds = []; renderMandiTable(); };
+    document.getElementById("clearCompareBtn").onclick = () => { state.compareIds = []; renderComparePage(); renderMandiTable(); };
+
+    document.getElementById("dataSaverBtn").onclick = () => {
+      state.dataSaver = !state.dataSaver;
+      document.body.classList.toggle("data-saver", state.dataSaver);
+      document.getElementById("dataSaverBtn").setAttribute("aria-pressed", String(state.dataSaver));
+      document.getElementById("dataSaverLabel").textContent = state.dataSaver ? "2G Saver: ON" : "2G Saver: OFF";
+      showToast(state.dataSaver ? "2G Data-Saver enabled (sparklines & animations off)" : "2G Data-Saver disabled");
+    };
+
+    document.getElementById("voiceSearchBtn").onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast("Voice search not supported in this browser. Type in search box instead.", "warn");
+        return;
+      }
+      const rec = new SR();
+      rec.lang = state.lang === "bn" ? "bn-IN" : state.lang === "hi" ? "hi-IN" : "en-IN";
+      showToast("Listening for crop or mandi name...");
+      rec.onresult = ev => {
+        const text = ev.results[0][0].transcript;
+        document.getElementById("searchInput").value = text;
+        state.searchQuery = text;
+        renderMandiTable();
+        showToast(`Searched: "${text}"`, "success");
+      };
+      rec.onerror = () => showToast("Could not capture voice. Try typing.", "warn");
+      rec.start();
+    };
+
+    document.getElementById("alertForm").onsubmit = e => {
+      e.preventDefault();
+      const cropId = document.getElementById("alertCropSelect").value;
+      const mandiId = document.getElementById("alertMandiSelect").value;
+      const targetPrice = Number(document.getElementById("alertTargetInput").value);
+      state.alerts.unshift({ id: "a_" + Date.now(), cropId, mandiId, targetPrice, active: true });
+      saveState();
+      renderAlertsPage();
+      showToast("Price alert saved!", "success");
+    };
+
+    document.getElementById("checkTriggersBtn").onclick = () => {
+      const hits = state.alerts.filter(a => {
+        const rec = MANDI_RECORDS.find(r => r.id === a.mandiId);
+        return a.active && rec && rec.modal >= a.targetPrice;
+      });
+      if (hits.length) showToast(`${hits.length} price alerts triggered! Check highlighted cards.`, "success");
+      else showToast("No active alerts crossed target price yet.");
+    };
+
+    // Auth Modal
+    const authModal = document.getElementById("authModal");
+    document.getElementById("authBtn").onclick = () => authModal.classList.remove("hidden");
+    document.getElementById("closeAuthModal").onclick = () => authModal.classList.add("hidden");
+    document.getElementById("demoFarmerBtn").onclick = () => {
+      state.user = { name: "Ramesh Mondal", email: "farmer@alphamandi.in", role: "farmer", district: "Nadia" };
+      saveState();
+      updateAuthUI();
+      authModal.classList.add("hidden");
+      showToast("Signed in as Demo Small Farmer (Ramesh Mondal)", "success");
+    };
+    document.getElementById("demoTraderBtn").onclick = () => {
+      state.user = { name: "Anirban Sen", email: "trader@alphamandi.in", role: "trader", district: "Hooghly" };
+      saveState();
+      updateAuthUI();
+      authModal.classList.add("hidden");
+      showToast("Signed in as Demo Agri Trader (Anirban Sen)", "success");
+    };
+    document.getElementById("loginForm").onsubmit = e => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const role = document.getElementById("loginRole").value;
+      const district = document.getElementById("loginDistrict").value;
+      const name = email.split("@")[0].replace(/[^a-zA-Z0-9 ]/g, " ") || "Demo User";
+      state.user = { name, email, role, district };
+      saveState();
+      updateAuthUI();
+      authModal.classList.add("hidden");
+      showToast(`Welcome, ${name}!`, "success");
+    };
+    document.getElementById("logoutBtn").onclick = () => {
+      state.user = null;
+      saveState();
+      updateAuthUI();
+      authModal.classList.add("hidden");
+      showToast("Signed out.");
+    };
+
+    // Init
+    applyI18n();
+    renderCropPicker();
+    populateDistricts();
+    renderMandiTable();
+    populateAlertSelectors();
+    renderAlertsPage();
+    updateAuthUI();
+  </script>
+</body>
+</html>
